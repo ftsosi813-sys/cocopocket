@@ -793,9 +793,9 @@
     body{font-size:16px;padding-bottom:74px}
     .wrap{padding:0 18px}
     .nav{height:60px}
+    .nav .btn{display:none}
     .brand img{width:34px;height:34px}
     .brand{font-size:1.05rem}
-    .nav .btn{padding:10px 16px;font-size:.86rem}
     .hero{padding-top:26px}
     .float-chip{font-size:.76rem;padding:8px 14px 8px 10px}
     .hero-actions{flex-direction:column;align-items:stretch}
@@ -804,6 +804,11 @@
     .char-body h3{font-size:.95rem}
     .char-body p{font-size:.8rem}
     .embed-shell iframe{height:1600px}
+    /* On phones the Google Form's own mobile layout is cleaner than a 320px-wide embed,
+       so the form opens in its own tab from the card's button instead. */
+    .embed-shell, .embed-fallback{display:none}
+    .request-side{box-shadow:var(--shadow-md);padding-bottom:26px}
+    .request-side .btn{margin-top:20px}
     .mobile-cta{display:block}
     .site-footer{padding-bottom:24px}
   }

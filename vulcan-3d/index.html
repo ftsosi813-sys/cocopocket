@@ -343,6 +343,7 @@ label.fld i{display:block;font:600 10px/1 var(--f-cond);letter-spacing:.14em;col
     <div id="tchip"><b>00:00</b><span>타이머<br>진행 중</span></div>
     <div id="joy"><div id="knob"></div><span class="lbl">MOVE</span></div>
     <nav id="dock">
+      <button class="dbtn" id="btnEx"><i>💪</i><u>운동</u></button>
       <button class="dbtn" id="btnPR"><i>📋</i><u>PR</u></button>
       <button class="dbtn" id="btnTimer"><i>⏱</i><u>타이머</u></button>
       <button class="dbtn" id="btnInfo"><i>ℹ️</i><u>지점</u></button>
@@ -1503,11 +1504,30 @@ function buildGagyeong(){
   var H = 3.8, X0 = -9, X1 = 9, Z0 = -6, Z1 = 6;
   buildShell(sc, {
     x0:X0, x1:X1, z0:Z0, z1:Z1, h:H,
-    osbH:2.95, floorScale:2.0, floorTint:0xb0b5b9, osbTint:0xf0e2cd,
-    wallTint:0x40454c,
+    osbH:2.95, floorScale:2.0, floorTint:0xa8adb2, osbTint:0xf2e3cb,
+    wallTint:0x22252a, ceilColor:0x0a0b0e,
     frontOpts:{ skipLower:true, skipUpper:true }
   });
   buildGlassFront(sc, { x0:X0, x1:X1, z0:Z0, h:H, panes:6 });
+
+  /* 벽체 철골 기둥 — OSB 패널을 나누는 검정 기둥 (실제 가경점) */
+  var colMat = new T.MeshStandardMaterial({ color:0x0c0e11, roughness:0.58, metalness:0.4 });
+  (function(){
+    var k;
+    for(k=0;k<5;k++){
+      var cx = X0 + 1.15 + k*(X1-X0-2.3)/4;
+      meshBox(sc, 0.24, H, 0.2, colMat, cx, H/2, Z1-0.15);
+    }
+    for(k=0;k<3;k++){
+      var cz = Z0 + 2.4 + k*(Z1-Z0-4.8)/2;
+      meshBox(sc, 0.2, H, 0.24, colMat, X0+0.15, H/2, cz);
+      meshBox(sc, 0.2, H, 0.24, colMat, X1-0.15, H/2, cz);
+    }
+    /* OSB 상단 헤더 */
+    meshBox(sc, X1-X0, 0.22, 0.22, colMat, 0, 2.97, Z1-0.14);
+    meshBox(sc, 0.2, 0.22, Z1-Z0, colMat, X0+0.14, 2.97, 0);
+    meshBox(sc, 0.2, 0.22, Z1-Z0, colMat, X1-0.14, 2.97, 0);
+  })();
 
   /* 천장 설비 — 은색 덕트 + 선형 LED */
   var i, dxs = [-7.4, 7.4];
@@ -1527,7 +1547,9 @@ function buildGagyeong(){
   for(i=0;i<3;i++) meshBox(sc, 0.16, 0.18, Z1-Z0-1, new T.MeshStandardMaterial({ color:0x22262c, roughness:.6, metalness:.4 }), -6 + i*6, H-0.14, 0);
 
   /* 백월: 화이트보드 + LED 시계 + 배너 */
-  var board = buildBoard(sc, { x:-1.0, y:1.95, z:Z1-0.07, w:3.0, h:1.45, ry:Math.PI });
+  var boardBack = meshBox(sc, 3.5, 1.95, 0.08, new T.MeshStandardMaterial({ color:0x14171b, roughness:0.7, metalness:0.2 }), -1.0, 1.92, Z1-0.06);
+  boardBack.rotation.y = Math.PI;
+  var board = buildBoard(sc, { x:-1.0, y:1.95, z:Z1-0.13, w:3.0, h:1.45, ry:Math.PI });
   register(sc, { id:'board', name:'WOD 보드', icon:'📋', panel:'wod', sub:'오늘의 WOD · Rx / Scaled 체크',
     min:[-2.7, 0.9, 5.5], max:[0.7, 2.9, 6.0] }, board);
   buildClock(sc, -1.0, 3.22, Z1-0.06, Math.PI, 0.92);
@@ -1556,7 +1578,7 @@ function buildGagyeong(){
   /* 리그 — 오른쪽 벽 */
   var rig = rigSide(sc, { x:X1-0.72, z:0.9, ry:-Math.PI/2, len:6.6, depth:0.8, h:3.15, bays:4,
     rings:[0,2], barY:2.4 });
-  register(sc, { id:'rig', name:'풀업 리그 · 스쿼트 랙', icon:'🪜', panel:'timer', sub:'AMRAP · EMOM · Tabata 타이머',
+  register(sc, { id:'rig', name:'풀업 리그 · 스쿼트 랙', icon:'🪜', panel:'timer', sub:'AMRAP · EMOM · Tabata 타이머', ex:'pullup',
     min:[X1-1.1, 0, -2.5], max:[X1, 3.4, 4.3] }, rig);
 
   /* 바닥 바벨 두 대 + 원판 */
@@ -1564,7 +1586,7 @@ function buildGagyeong(){
   floorBarbell(bars, -3.6, 0.9, 0, '25+25+10+5');
   floorBarbell(bars, -0.5, 0.9, 0.05, '20+15+10+2.5');
   sc.add(bars);
-  register(sc, { id:'bar', name:'바벨 · 플레이트', icon:'🏋️', panel:'plates', sub:'원판 조합기 · 총 무게 계산',
+  register(sc, { id:'bar', name:'바벨 · 플레이트', icon:'🏋️', panel:'plates', sub:'원판 조합기 · 총 무게 계산', ex:'clean',
     min:[-4.9, 0, 0.3], max:[0.9, 0.95, 1.5] }, bars);
 
   /* 원판 트리 (왼쪽) */
@@ -1603,19 +1625,19 @@ function buildGagyeong(){
 
   /* 덤벨 랙 (백월 오른쪽) */
   var db = dumbbellRack(sc, 6.3, 5.35, Math.PI, 3);
-  register(sc, { id:'db', name:'덤벨 랙', icon:'🏋️', panel:'counter', sub:'덤벨 카운터 · 3단',
+  register(sc, { id:'db', name:'덤벨 랙', icon:'🏋️', panel:'counter', sub:'덤벨 카운터 · 3단', ex:'press',
     min:[4.7, 0, 4.9], max:[7.9, 1.6, 5.9] }, db);
 
   /* 케틀벨 랙 (왼쪽 뒤) */
   var kb = kettlebellRack(sc, -8.2, 4.9, Math.PI/2, 2);
-  register(sc, { id:'kb', name:'케틀벨 랙', icon:'🔔', panel:'counter', sub:'스윙 카운터 · 8~24kg',
+  register(sc, { id:'kb', name:'케틀벨 랙', icon:'🔔', panel:'counter', sub:'스윙 카운터 · 8~24kg', ex:'swing',
     min:[-8.8, 0, 3.6], max:[-7.6, 1.2, 6.2] }, kb);
 
   /* 플라이오 박스 */
   var bxs = plyoBox(sc, -4.35, 5.2, 0.76, 0.06);
   plyoBox(sc, -3.45, 5.25, 0.61, -0.04);
   plyoBox(sc, -2.65, 5.15, 0.51, 0.03);
-  register(sc, { id:'box', name:'플라이오 박스', icon:'📦', panel:'counter', sub:'박스점프 카운터 · 20/24/30“',
+  register(sc, { id:'box', name:'플라이오 박스', icon:'📦', panel:'counter', sub:'박스점프 카운터 · 20/24/30“', ex:'boxjump',
     min:[-5.0, 0, 4.6], max:[-2.1, 0.9, 5.9] }, bxs);
 
   /* 월볼 타겟 (오른쪽 벽 앞) */
@@ -1632,7 +1654,7 @@ function buildGagyeong(){
   var bikes = new T.Group();
   for(i=0;i<4;i++) airbike(bikes, -7.45, -3.4 + i*1.75, -Math.PI/2);
   sc.add(bikes);
-  register(sc, { id:'bike', name:'에어바이크', icon:'🚴', panel:'bike', sub:'칼로리 · cal/min 시뮬레이터',
+  register(sc, { id:'bike', name:'에어바이크', icon:'🚴', panel:'bike', sub:'칼로리 · cal/min 시뮬레이터', ex:'pedal',
     min:[-8.6, 0, -4.4], max:[-6.4, 1.4, 2.6] }, bikes);
 
   /* 소품 */
@@ -1642,6 +1664,21 @@ function buildGagyeong(){
   sandbag(sc, 5.6, 4.3, 0.3);
   sandbag(sc, 6.4, 4.2, -0.2);
   medBallRack(sc, 4.4, 5.5, Math.PI);
+
+  /* 오픈 플로어 소품 */
+  (function(){
+    var g = new T.Group();
+    var ws = [20,15,10,5];
+    for(var k=0;k<ws.length;k++){
+      var pm = plateMesh(ws[k], 0.235);
+      pm.rotation.x = Math.PI/2; pm.position.set(k*0.33, 0.13, 0); g.add(pm);
+      var pm2 = plateMesh(ws[k], 0.235);
+      pm2.rotation.x = Math.PI/2; pm2.position.set(k*0.33, 0.13, 0.17); g.add(pm2);
+    }
+    g.position.set(2.4, 0.0, -2.6); sc.add(g);
+  })();
+  kettlebell(sc, 3.6, 0.0, -3.3, 16, 0x1b1d20);
+  kettlebell(sc, 4.0, 0.0, -3.0, 24, 0x1b1d20);
 
   /* 바닥 마킹 */
   chalkRing(sc, 0.6, -0.6, 2.4, 0xe9e6dc, 0.22);
@@ -1667,8 +1704,8 @@ function buildGagyeong(){
     hours:'평일 06:30~24:00 (14:00~17:00 휴게) · 일요일 휴무',
     gear:'통유리 · 풀업 리그 · 바벨 2대 · 원판 · 월볼 · 케틀벨 · 덤벨 3단 · 플라이오 박스 · 에어바이크 4대',
     room:[X0,X1,Z0,Z1], avatar:avatar,
-    spawn:[-1.0, 1.2], spawnFacing:Math.PI,
-    yaw:Math.PI+0.40, pitch:0.135, distBase:6.8, lookY:1.42, ceil:H
+    spawn:[1.2, -0.6], spawnFacing:Math.PI,
+    yaw:3.15, pitch:0.24, distBase:8.6, lookY:1.55, ceil:H
   };
 }
 
@@ -1682,7 +1719,7 @@ function buildBongmyeong(){
   buildShell(sc, {
     x0:X0, x1:X1, z0:Z0, z1:Z1, h:H,
     osbH:2.75, floorScale:2.6, floorTint:0xffffff,
-    floorTex:buildTextures().rubberBlack,
+    floorTex:buildTextures().rubberBlack, ceilColor:0x090a0c,
     wallTint:0x9298a0,
     stripes:[ { y:2.44, w:0.13, color:0x1f5fa8 }, { y:2.16, w:0.11, color:0x9c2b23 } ],
     frontOpts:{ skipLower:false }
@@ -1717,6 +1754,52 @@ function buildBongmyeong(){
     meshBox(sc, 26.0, 0.12, 0.1, new T.MeshStandardMaterial({ color:0x1c1f24, roughness:.7, metalness:.3 }), 0, 6.7, -7 + i*3.5);
   }
   for(i=-3;i<=3;i++) meshBox(sc, 0.1, 0.55, 0.1, new T.MeshStandardMaterial({ color:0x1c1f24, roughness:.7 }), i*4, 6.45, -1.2);
+
+  /* 벽체 철골 기둥 (봉명 — 창고형 단독 박스) */
+  var colMat2 = new T.MeshStandardMaterial({ color:0x101216, roughness:0.6, metalness:0.35 });
+  (function(){
+    var k;
+    for(k=0;k<6;k++){
+      var cx2 = X0 + 2.2 + k*(X1-X0-4.4)/5;
+      meshBox(sc, 0.26, H, 0.3, colMat2, cx2, H/2, Z1-0.2);
+      meshBox(sc, 0.26, H, 0.3, colMat2, cx2, H/2, Z0+0.2);
+    }
+    for(k=0;k<3;k++){
+      var cz2 = Z0 + 3.0 + k*(Z1-Z0-6.0)/2;
+      meshBox(sc, 0.3, H, 0.26, colMat2, X0+0.2, H/2, cz2);
+      meshBox(sc, 0.3, H, 0.26, colMat2, X1-0.2, H/2, cz2);
+    }
+  })();
+
+  /* 빨간 I빔에 매달린 철제 후프 (실제 봉명 천장) */
+  var hoopMat = new T.MeshStandardMaterial({ color:0xb6bcc4, roughness:0.34, metalness:0.88 });
+  var hoopXs = [-8.5, -1.6, 5.2];
+  for(i=0;i<hoopXs.length;i++){
+    var hstrap = new T.Mesh(new T.CylinderGeometry(0.018,0.018,0.95,6),
+      new T.MeshStandardMaterial({ color:0x16181c, roughness:0.85 }));
+    hstrap.position.set(hoopXs[i], 5.6, -2.4); sc.add(hstrap);
+    var hoop = new T.Mesh(new T.TorusGeometry(0.24, 0.032, 8, 22), hoopMat);
+    hoop.position.set(hoopXs[i], 5.0, -2.4); hoop.castShadow = true; sc.add(hoop);
+  }
+
+  /* 팬던트 조명 (높은 층고) */
+  (function(){
+    var lampXs = [-7.5, -1.0, 5.0];
+    var cordMat = new T.MeshStandardMaterial({ color:0x111317, roughness:0.9 });
+    var shadeMat = new T.MeshStandardMaterial({ color:0x1c2026, roughness:0.62, metalness:0.35, side:T.DoubleSide });
+    var bulbMat = new T.MeshBasicMaterial({ color:0xfff1d2, toneMapped:false });
+    for(var k=0;k<lampXs.length;k++){
+      var lx = lampXs[k], lz = -1.0;
+      var cord = new T.Mesh(new T.CylinderGeometry(0.014,0.014,1.5,6), cordMat);
+      cord.position.set(lx, 5.45, lz); sc.add(cord);
+      var shade = new T.Mesh(new T.ConeGeometry(0.3, 0.28, 14, 1, true), shadeMat);
+      shade.position.set(lx, 4.62, lz); shade.castShadow = true; sc.add(shade);
+      var bulb = new T.Mesh(new T.SphereGeometry(0.085, 10, 8), bulbMat);
+      bulb.position.set(lx, 4.52, lz); sc.add(bulb);
+      var pl = new T.PointLight(0xffe0b0, 0.55, 9, 2);
+      pl.position.set(lx, 4.4, lz); sc.add(pl);
+    }
+  })();
 
   /* 왼쪽 벽 높은 창 */
   var skyMat = new T.MeshBasicMaterial({ color:0xe8f1fb, toneMapped:false });
@@ -1770,7 +1853,7 @@ function buildBongmyeong(){
   rigAlongX(rigG, { x0:-11, x1:11, zA:Z0+0.62, zB:Z0+1.42, h:3.45, bays:8,
     plateTop:true, rings:[0,5], ropes:[2,6], ropeLen:4.4, barY:2.75 });
   sc.add(rigG);
-  register(sc, { id:'rig2', name:'ROGUE 풀업 리그', icon:'🪜', panel:'timer', sub:'AMRAP · EMOM · Tabata 타이머',
+  register(sc, { id:'rig2', name:'ROGUE 풀업 리그', icon:'🪜', panel:'timer', sub:'AMRAP · EMOM · Tabata 타이머', ex:'pullup',
     min:[-11.4, 0, Z0+0.3], max:[11.4, 3.9, Z0+1.7] }, rigG);
 
   /* 중앙 더블 리그 */
@@ -1806,14 +1889,14 @@ function buildBongmyeong(){
   var rowers = new T.Group();
   for(i=0;i<7;i++) rower(rowers, -11.4, -5.1 + i*1.7, -Math.PI/2);
   sc.add(rowers);
-  register(sc, { id:'rower', name:'로잉머신 7대', icon:'🚣', panel:'row', sub:'500m / 2000m 페이스 · 와트',
+  register(sc, { id:'rower', name:'로잉머신 7대', icon:'🚣', panel:'row', sub:'500m / 2000m 페이스 · 와트', ex:'row',
     min:[-12.6, 0, -5.9], max:[-9.4, 1.3, 5.4] }, rowers);
 
   /* 에어바이크 3대 */
   var bikes = new T.Group();
   for(i=0;i<3;i++) airbike(bikes, -7.4 + i*1.9, 6.6, Math.PI);
   sc.add(bikes);
-  register(sc, { id:'bike', name:'에어바이크', icon:'🚴', panel:'bike', sub:'칼로리 · cal/min 시뮬레이터',
+  register(sc, { id:'bike', name:'에어바이크', icon:'🚴', panel:'bike', sub:'칼로리 · cal/min 시뮬레이터', ex:'pedal',
     min:[-8.6, 0, 5.6], max:[-3.6, 1.4, 7.8] }, bikes);
 
   /* GHD 2대 */
@@ -1836,7 +1919,7 @@ function buildBongmyeong(){
     barbell(plat, ps[i][0], 0.34, ps[i][1], 0, {'25+25+15+5':[25,25,15,5], '20+20+10':[20,20,10], '25+10+5':[25,10,5]}[ps[i][2]], 2.2);
   }
   sc.add(plat);
-  register(sc, { id:'bar2', name:'바벨 · 플레이트 존', icon:'🏋️', panel:'plates', sub:'원판 조합기 · 총 무게 계산',
+  register(sc, { id:'bar2', name:'바벨 · 플레이트 존', icon:'🏋️', panel:'plates', sub:'원판 조합기 · 총 무게 계산', ex:'squat',
     min:[7.1, 0, 1.2], max:[13.4, 1.0, 7.6] }, plat);
 
   /* 벽 원판 랙 */
@@ -1849,13 +1932,20 @@ function buildBongmyeong(){
     min:[-0.6, 0.9, 7.5], max:[3.4, 3.0, 8.1] }, board);
 
   /* 덤벨 · 케틀벨 · 메디신볼 · 박스 */
-  dumbbellRack(sc, 8.8, 6.9, Math.PI, 3);
-  kettlebellRack(sc, 4.4, 7.6, Math.PI, 2);
+  var dbB = dumbbellRack(sc, 8.8, 6.9, Math.PI, 3);
+  register(sc, { id:'db2', name:'덤벨 랙', icon:'🏋️', panel:'counter', sub:'덤벨 카운터 · 3단', ex:'press',
+    min:[7.2, 0, 6.3], max:[10.4, 1.6, 7.5] }, dbB);
+  var kbB = kettlebellRack(sc, 4.4, 7.6, Math.PI, 2);
+  register(sc, { id:'kb2', name:'케틀벨 랙', icon:'🔔', panel:'counter', sub:'스윙 카운터 · 8~24kg', ex:'swing',
+    min:[2.8, 0, 7.0], max:[6.0, 1.2, 8.2] }, kbB);
   medBallRack(sc, -11.8, 7.4, Math.PI/2);
   plyoBox(sc, -8.5, -3.6, 0.76, 0.1);
   plyoBox(sc, -7.4, -3.7, 0.61, -0.06);
   plyoBox(sc, -6.5, -3.5, 0.51, 0.03);
-  plyoBox(sc, -2.0, 5.6, 0.51, 0);
+  var boxB = plyoBox(sc, -2.0, 5.6, 0.51, 0);
+  plyoBox(sc, -1.1, 5.35, 0.76, 0.12);
+  register(sc, { id:'box2', name:'플라이오 박스', icon:'📦', panel:'counter', sub:'박스점프 카운터 · 20/24/30“', ex:'boxjump',
+    min:[-1.8, 0, 5.0], max:[-0.4, 1.1, 6.3] }, boxB);
   /* 가운데 오픈짐 소품 — 화면이 비지 않게 */
   plyoBox(sc, -5.0, -1.4, 0.61, 0.22);
   plyoBox(sc, -3.9, -1.9, 0.51, -0.3);
@@ -1872,6 +1962,24 @@ function buildBongmyeong(){
   chalkBucket(sc, 5.6, -6.6);
   redBucket(sc, -13.2, 7.0);
   redBucket(sc, -12.7, 7.2);
+
+  /* 오픈 플로어 소품 — 화면이 비지 않게 */
+  (function(){
+    var g = new T.Group();
+    var ws = [25,20,15,10,5];
+    for(var k=0;k<ws.length;k++){
+      var pm = plateMesh(ws[k], 0.235);
+      pm.rotation.x = Math.PI/2; pm.position.set(k*0.34, 0.13, 0); g.add(pm);
+      var pm2 = plateMesh(ws[k], 0.235);
+      pm2.rotation.x = Math.PI/2; pm2.position.set(k*0.34, 0.13, 0.18); g.add(pm2);
+    }
+    g.position.set(-7.6, 0.0, 3.4); sc.add(g);
+  })();
+  kettlebell(sc, -5.4, 0.0, 3.0, 16, 0x1b1d20);
+  kettlebell(sc, -4.9, 0.0, 3.3, 24, 0x1b1d20);
+  wallball(sc, 1.6, 0.14, 2.6, 0.14);
+  wallball(sc, 2.1, 0.14, 3.0, 0.13);
+  floorBarbell(sc, 2.6, -0.9, 0.35, '20+10+5');
 
   /* 바닥 마킹 */
   chalkRing(sc, 0, 0.2, 3.4, 0xe9e6dc, 0.16);
@@ -1900,8 +2008,8 @@ function buildBongmyeong(){
     hours:'월~금 10:00~23:30 (12:00~16:00 휴게) · 토 14:00~17:00 오픈짐 · 일 휴무',
     gear:'높은 천장 · ROGUE 리그 · 링 · 로프 · 로잉 7대 · 에어바이크 · GHD · 바벨 3대',
     room:[X0, X1, Z0, Z1], avatar:avatar,
-    spawn:[-1.4, -3.2], spawnFacing:Math.PI,
-    yaw:0.13, pitch:0.15, distBase:9.8, lookY:1.78, ceil:H
+    spawn:[-1.2, -2.2], spawnFacing:Math.PI,
+    yaw:0.16, pitch:0.30, distBase:13.0, lookY:1.95, ceil:H
   };
 }
 
@@ -1916,53 +2024,88 @@ function buildScenes(){
    ============================================================ */
 function buildAvatar(sc){
   var g = new T.Group();
-  var body = new T.Group();
+  var body = new T.Group();     /* 발끝 기준 · 여기에 상하 이동값을 준다 */
   g.add(body);
 
-  var torso = new T.Mesh(capsule(0.19, 0.38), MAT.jersey);
-  torso.position.y = 1.23; torso.castShadow = true; body.add(torso);
+  /* ---- 골반 · 몸통 (골반 피벗으로 상체 숙임) ---- */
+  var hips = new T.Group(); hips.position.y = 0.92; body.add(hips);
 
-  var stripe = new T.Mesh(new T.CylinderGeometry(0.196, 0.196, 0.07, 14), MAT.orange);
-  stripe.position.y = 1.30; body.add(stripe);
+  var pelvis = new T.Mesh(new T.CylinderGeometry(0.175, 0.165, 0.23, 16), MAT.shorts);
+  pelvis.position.y = 0.03; pelvis.castShadow = true; hips.add(pelvis);
 
-  var hip = new T.Mesh(new T.CylinderGeometry(0.175, 0.17, 0.2, 14), MAT.shorts);
-  hip.position.y = 0.94; body.add(hip);
+  var torso = new T.Mesh(capsule(0.172, 0.33), MAT.jersey);
+  torso.position.y = 0.36; torso.scale.set(1.0, 1.0, 0.82); torso.castShadow = true; hips.add(torso);
+  var stripe = new T.Mesh(new T.CylinderGeometry(0.178, 0.178, 0.06, 16), MAT.orange);
+  stripe.position.y = 0.40; stripe.scale.set(1.0, 1.0, 0.84); hips.add(stripe);
 
-  var neck = new T.Mesh(new T.CylinderGeometry(0.055,0.065,0.09,10), MAT.skin);
-  neck.position.y = 1.52; body.add(neck);
-  var head = new T.Mesh(new T.SphereGeometry(0.135, 18, 14), MAT.skin);
-  head.position.y = 1.64; head.scale.set(0.96, 1.05, 0.94); head.castShadow = true; body.add(head);
-  var hair = new T.Mesh(new T.SphereGeometry(0.142, 18, 12, 0, Math.PI*2, 0, Math.PI*0.62), MAT.hair);
-  hair.position.y = 1.655; hair.scale.set(1.0, 1.02, 1.0); body.add(hair);
-  var nose = new T.Mesh(new T.SphereGeometry(0.026,8,6), MAT.skin);
-  nose.position.set(0, 1.63, 0.128); body.add(nose);
+  /* ---- 목 · 머리 ---- */
+  var headG = new T.Group(); headG.position.y = 0.66; hips.add(headG);
+  var neck = new T.Mesh(new T.CylinderGeometry(0.052, 0.06, 0.09, 10), MAT.skin);
+  neck.position.y = 0.02; headG.add(neck);
+  var head = new T.Mesh(new T.SphereGeometry(0.132, 18, 14), MAT.skin);
+  head.position.y = 0.13; head.scale.set(0.96, 1.05, 0.94); head.castShadow = true; headG.add(head);
+  var hair = new T.Mesh(new T.SphereGeometry(0.139, 18, 12, 0, Math.PI*2, 0, Math.PI*0.60), MAT.hair);
+  hair.position.y = 0.142; hair.scale.set(1.0, 1.02, 1.0); headG.add(hair);
+  var nose = new T.Mesh(new T.SphereGeometry(0.025, 8, 6), MAT.skin);
+  nose.position.set(0, 0.115, 0.125); headG.add(nose);
 
-  function limb(r, len, mat, x, y, shoe){
-    var pivot = new T.Group();
-    pivot.position.set(x, y, 0);
-    var m = new T.Mesh(capsule(r, len), mat);
-    m.position.y = -len/2 - r*0.2;
-    m.castShadow = true;
-    pivot.add(m);
-    if(shoe){
-      var s = new T.Mesh(new T.BoxGeometry(0.115, 0.075, 0.24), MAT.orange);
-      s.position.set(0, -len - r*0.9, 0.045);
-      s.castShadow = true;
-      pivot.add(s);
-    }
-    body.add(pivot);
-    return pivot;
+  /* ---- 다리: 골반 → 무릎 → 발 ---- */
+  function leg(side){
+    var hip = new T.Group(); hip.position.set(side*0.105, 0.92, 0); body.add(hip);
+    var thigh = new T.Mesh(capsule(0.074, 0.25), MAT.shorts);
+    thigh.position.y = -0.20; thigh.castShadow = true; hip.add(thigh);
+    var knee = new T.Group(); knee.position.y = -0.40; hip.add(knee);
+    var shin = new T.Mesh(capsule(0.055, 0.24), MAT.skin);
+    shin.position.y = -0.19; shin.castShadow = true; knee.add(shin);
+    var sock = new T.Mesh(new T.CylinderGeometry(0.058, 0.056, 0.07, 10), MAT.chalkwhite);
+    sock.position.y = -0.345; knee.add(sock);
+    var shoe = new T.Mesh(new T.BoxGeometry(0.113, 0.072, 0.245), MAT.orange);
+    shoe.position.set(0, -0.385, 0.048); shoe.castShadow = true; knee.add(shoe);
+    return { hip:hip, knee:knee };
   }
-  var legL = limb(0.062, 0.72, MAT.shorts, -0.105, 0.92, true);
-  var legR = limb(0.062, 0.72, MAT.shorts,  0.105, 0.92, true);
-  var armL = limb(0.05, 0.58, MAT.skin, -0.225, 1.42, false);
-  var armR = limb(0.05, 0.58, MAT.skin,  0.225, 1.42, false);
-  /* 어깨 패드 */
-  var sh = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), MAT.jersey);
-  sh.position.set(-0.21, 1.44, 0); body.add(sh);
-  var sh2 = sh.clone(); sh2.position.x = 0.21; body.add(sh2);
+  var legL = leg(-1), legR = leg(1);
 
-  /* 이름표 */
+  /* ---- 팔: 어깨 → 팔꿈치 → 손 ---- */
+  function arm(side){
+    var sh = new T.Group(); sh.position.set(side*0.208, 0.50, 0); hips.add(sh);
+    var pad = new T.Mesh(new T.SphereGeometry(0.073, 10, 8), MAT.jersey);
+    pad.position.y = 0.012; sh.add(pad);
+    var up = new T.Mesh(capsule(0.05, 0.19), MAT.skin);
+    up.position.y = -0.155; up.castShadow = true; sh.add(up);
+    var el = new T.Group(); el.position.y = -0.30; sh.add(el);
+    var fo = new T.Mesh(capsule(0.044, 0.17), MAT.skin);
+    fo.position.y = -0.135; fo.castShadow = true; el.add(fo);
+    var hand = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), MAT.skin);
+    hand.position.y = -0.265; hand.castShadow = true; el.add(hand);
+    return { sh:sh, el:el, hand:hand };
+  }
+  var armL = arm(-1), armR = arm(1);
+
+  /* ---- 바벨 소품 (양손에 붙는 바) ---- */
+  var barProp = new T.Group();
+  var rod = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 2.1, 8), MAT.chrome);
+  rod.rotation.z = Math.PI/2; barProp.add(rod);
+  var plateCols = [0xb31f31, 0x2a5bd7];
+  for(var s = -1; s <= 1; s += 2){
+    var sleeve = new T.Mesh(new T.CylinderGeometry(0.023, 0.023, 0.42, 8), MAT.steelLight);
+    sleeve.rotation.z = Math.PI/2; sleeve.position.x = s*0.86; barProp.add(sleeve);
+    for(var j = 0; j < 2; j++){
+      var pm = new T.Mesh(new T.CylinderGeometry(0.215 - j*0.02, 0.215 - j*0.02, 0.055, 20),
+        new T.MeshStandardMaterial({ color: plateCols[j], roughness: 0.55, metalness: 0.15 }));
+      pm.rotation.z = Math.PI/2; pm.position.x = s*(0.72 + j*0.062); barProp.add(pm);
+    }
+  }
+  barProp.visible = false; body.add(barProp);
+
+  /* ---- 케틀벨 소품 ---- */
+  var kbProp = new T.Group();
+  var kbBall = new T.Mesh(new T.SphereGeometry(0.115, 14, 10), MAT.blackMatte);
+  kbBall.position.y = -0.26; kbBall.castShadow = true; kbProp.add(kbBall);
+  var kbHandle = new T.Mesh(new T.TorusGeometry(0.075, 0.017, 6, 14, Math.PI), MAT.steelDark);
+  kbHandle.position.y = -0.13; kbProp.add(kbHandle);
+  kbProp.visible = false; body.add(kbProp);
+
+  /* ---- 이름표 ---- */
   var c = makeCanvas(256, 80), g2 = c.getContext('2d');
   g2.clearRect(0,0,256,80);
   g2.fillStyle = 'rgba(10,11,14,.62)';
@@ -1974,15 +2117,261 @@ function buildAvatar(sc){
   g2.textAlign = 'center'; g2.textBaseline = 'middle';
   g2.fillText('멸공', 128, 41);
   var sprite = new T.Sprite(new T.SpriteMaterial({ map:canvasTex(c,1,1), transparent:true, depthWrite:false, depthTest:false }));
-  sprite.position.set(0, 2.16, 0);
+  sprite.position.set(0, 2.14, 0);
   sprite.scale.set(0.72, 0.225, 1);
   g.add(sprite);
 
   g.position.set(character.x, 0, character.z);
   g.rotation.y = character.facing;
   sc.add(g);
-  return { group:g, body:body, legL:legL, legR:legR, armL:armL, armR:armR, head:head, sprite:sprite };
+  return { group:g, body:body, hips:hips, headG:headG, legL:legL, legR:legR,
+           armL:armL, armR:armR, bar:barProp, kb:kbProp, sprite:sprite,
+           _tmp:new T.Vector3(), _tmp2:new T.Vector3() };
 }
+
+/* ============================================================
+   운동 동작 — 기구 탭 / 동작 선택 시 아바타가 실제로 운동한다
+   ============================================================ */
+var EX = { kind:null, t:0, active:false, face:null };
+var EX_DEFS = {
+  clean:  { name:'클린 & 저크', icon:'🏋️', dur:3.4 },
+  squat:  { name:'백 스쿼트',   icon:'🏋️', dur:2.6 },
+  dead:   { name:'데드리프트',  icon:'🏋️', dur:2.6 },
+  swing:  { name:'케틀벨 스윙', icon:'🔔', dur:1.5 },
+  pullup: { name:'턱걸이',      icon:'🪜', dur:2.2 },
+  row:    { name:'로잉',        icon:'🚣', dur:1.5 },
+  pedal:  { name:'에어바이크',  icon:'🚴', dur:0.9 },
+  boxjump:{ name:'박스 점프',   icon:'📦', dur:2.4 },
+  press:  { name:'숄더 프레스', icon:'💪', dur:2.2 }
+};
+var EX_ORDER = ['clean','squat','dead','swing','pullup','row','pedal','boxjump','press'];
+/* 지점별 운동 자리 — [x, z, 바라보는 방향(라디안)] */
+var EX_STATIONS = {
+  clean:  { gagyeong:[-3.20, 2.40, Math.PI],    bongmyeong:[ 8.60, 4.05, Math.PI] },
+  squat:  { gagyeong:[-3.20, 2.40, Math.PI],    bongmyeong:[ 8.60, 4.05, Math.PI] },
+  dead:   { gagyeong:[-8.20, 2.70, Math.PI/2],  bongmyeong:[ 8.60, 4.05, Math.PI] },
+  swing:  { gagyeong:[-7.15, 4.50, -Math.PI/2], bongmyeong:[ 4.40, 6.60, 0] },
+  pullup: { gagyeong:[ 7.15, 0.90, Math.PI/2],  bongmyeong:[ 0.00,-6.30, Math.PI] },
+  row:    { gagyeong:[-1.00,-3.40, -Math.PI/2], bongmyeong:[-11.15,-1.20, -Math.PI/2] },
+  pedal:  { gagyeong:[-7.15,-3.30, -Math.PI/2], bongmyeong:[-5.60, 6.55, Math.PI] },
+  boxjump:{ gagyeong:[-4.30, 4.05, 0],          bongmyeong:[-2.00, 4.80, 0] },
+  press:  { gagyeong:[ 6.30, 4.45, 0],          bongmyeong:[ 8.80, 6.15, 0] }
+};
+function exInfo(kind){ return EX_DEFS[kind] || null; }
+function exStation(kind){ var s = EX_STATIONS[kind]; return s ? (s[state.gym] || null) : null; }
+function startExercise(kind){
+  var def = EX_DEFS[kind];
+  if(!def) return false;
+  var st = exStation(kind);
+  EX.kind = kind; EX.t = 0; EX.active = true; EX.face = st ? st[2] : null;
+  if(st){ character.tx = st[0]; character.tz = st[1]; }
+  if(typeof toast === 'function') toast(def.icon + ' ' + def.name, 1500);
+  if(typeof sfx === 'function') sfx('tap');
+  return true;
+}
+function stopExercise(silent){
+  if(!EX.active && !EX.kind) return;
+  EX.active = false;
+  var k = EX.kind; EX.kind = null; EX.t = 0; EX.face = null;
+  if(!silent && k){
+    var av = scenes[state.gym] && scenes[state.gym].avatar;
+    if(av){ av.bar.visible = false; av.kb.visible = false; }
+  }
+}
+
+/* 구간 보간 (스무스스텝) */
+function track(ph, keys){
+  if(ph <= keys[0][0]) return keys[0][1];
+  for(var i = 1; i < keys.length; i++){
+    if(ph <= keys[i][0]){
+      var a = keys[i-1], b = keys[i];
+      var k = (ph - a[0]) / Math.max(1e-6, (b[0] - a[0]));
+      k = k*k*(3 - 2*k);
+      return a[1] + (b[1] - a[1])*k;
+    }
+  }
+  return keys[keys.length-1][1];
+}
+function basePose(){
+  return { bodyY:0, torso:0.03, headPitch:0, headYaw:0,
+    hipL:0, hipR:0, kneeL:0.08, kneeR:0.08,
+    shL:0.03, shR:0.03, shLz:0.10, shRz:-0.10, elbL:0.14, elbR:0.14,
+    prop:null, barY:1.0, barZ:0.1, barRot:0, kbY:0.85, kbZ:0.0 };
+}
+function applyPose(av, P){
+  av.body.position.y = P.bodyY;
+  av.hips.rotation.x = -P.torso;
+  av.headG.rotation.x = P.headPitch;
+  av.headG.rotation.y = P.headYaw;
+  av.legL.hip.rotation.x = -P.hipL;  av.legL.knee.rotation.x = P.kneeL;
+  av.legR.hip.rotation.x = -P.hipR;  av.legR.knee.rotation.x = P.kneeR;
+  av.armL.sh.rotation.x = P.shL;     av.armL.sh.rotation.z = P.shLz;
+  av.armR.sh.rotation.x = P.shR;     av.armR.sh.rotation.z = P.shRz;
+  av.armL.el.rotation.x = -P.elbL;   av.armR.el.rotation.x = -P.elbR;
+  av.bar.visible = (P.prop === 'bar');
+  av.kb.visible = (P.prop === 'kb');
+  if((P.prop === 'bar' || P.prop === 'kb') && av._tmp){
+    /* 손 위치를 그대로 따라가게 — 자세와 무관하게 손에 붙는다 */
+    av.armL.hand.getWorldPosition(av._tmp);
+    av.armR.hand.getWorldPosition(av._tmp2);
+    var hx = (av._tmp.x + av._tmp2.x)*0.5 - av.group.position.x;
+    var hy = (av._tmp.y + av._tmp2.y)*0.5 - av.body.position.y;
+    var hz = (av._tmp.z + av._tmp2.z)*0.5 - av.group.position.z;
+    var cs = Math.cos(av.group.rotation.y), sn = Math.sin(av.group.rotation.y);
+    var lx = hx*cs - hz*sn, lz = hx*sn + hz*cs;   /* 그룹 회전 되돌리기 */
+    if(P.prop === 'bar'){
+      av.bar.position.set(0, hy + (P.barDrop||0), lz + 0.02);
+      av.bar.rotation.x = P.barRot;
+    } else {
+      av.kb.position.set(0, hy + (P.barDrop||0), lz + 0.02);
+    }
+  }
+}
+
+/* ---- 걷기 / 대기 ---- */
+function walkPose(P, ph){
+  var s = Math.sin(ph), sp = Math.min(1, Math.max(0.35, character.speed/3.2));
+  P.hipL = -s*0.62*sp;  P.hipR =  s*0.62*sp;
+  P.kneeL = 0.10 + Math.max(0, -s)*1.10*sp;
+  P.kneeR = 0.10 + Math.max(0,  s)*1.10*sp;
+  P.shL =  s*0.58*sp;   P.shR = -s*0.58*sp;
+  P.elbL = 0.18 + 0.42*sp; P.elbR = 0.18 + 0.42*sp;
+  P.torso = 0.04 + 0.10*sp;
+  P.bodyY = Math.abs(Math.sin(ph))*0.035*sp;
+  P.headYaw = 0;
+}
+function idlePose(P, t){
+  var br = Math.sin(t*1.5);
+  P.torso = 0.035 + br*0.014;
+  P.bodyY = br*0.006;
+  P.kneeL = 0.10; P.kneeR = 0.10;
+  P.shL = 0.02 + br*0.02; P.shR = 0.02 + br*0.02;
+  P.shLz = 0.10 + br*0.012; P.shRz = -0.10 - br*0.012;
+  P.elbL = 0.16 + br*0.02; P.elbR = 0.16 + br*0.02;
+  P.headYaw = Math.sin(t*0.55)*0.30;
+  P.headPitch = Math.sin(t*0.9)*0.05;
+}
+
+/* ---- 기구별 동작 ---- */
+var EXPOSE = {};
+
+EXPOSE.squat = function(P, ph){
+  var s = track(ph, [[0,0],[0.06,0.03],[0.40,1],[0.54,1],[0.88,0],[1,0]]);
+  var a = 0.99*s;
+  P.hipL = P.hipR = a;
+  P.kneeL = P.kneeR = 1.88*s;
+  P.bodyY = -0.80*(1 - Math.cos(a));
+  P.torso = 0.04 + 0.30*s;
+  P.shL = P.shR = -2.32;
+  P.shLz = 0.26; P.shRz = -0.26;
+  P.elbL = P.elbR = 1.05;
+  P.headPitch = -0.10*s;
+  P.prop = 'bar'; P.barY = 1.40 + P.bodyY; P.barZ = -0.13;
+};
+
+EXPOSE.clean = function(P, ph){
+  var t = track(ph, [[0,0.95],[0.16,0.95],[0.30,0.30],[0.40,0.00],[0.55,0.24],[0.62,0.34],[0.70,-0.04],[0.86,-0.04],[0.92,0.34],[1,0.95]]);
+  var h = track(ph, [[0,1.02],[0.16,1.02],[0.32,0.30],[0.42,0.05],[0.55,0.55],[0.62,0.78],[0.70,0.02],[0.86,0.02],[0.92,0.40],[1,1.02]]);
+  P.torso = t;
+  P.hipL = P.hipR = h;
+  P.kneeL = P.kneeR = Math.max(0.05, h*1.55);
+  P.bodyY = track(ph, [[0,-0.06],[0.16,-0.06],[0.30,-0.10],[0.46,-0.16],[0.60,-0.20],[0.70,0.00],[0.86,0.00],[1,-0.06]]);
+  P.shL = P.shR = track(ph, [[0,0.10],[0.20,0.05],[0.34,-0.30],[0.44,-1.40],[0.55,-1.58],[0.62,-2.95],[0.72,-3.02],[0.86,-3.02],[0.92,-1.45],[1,0.10]]);
+  P.elbL = P.elbR = track(ph, [[0,0.10],[0.30,0.10],[0.42,1.55],[0.55,1.80],[0.62,0.16],[0.86,0.10],[0.92,1.45],[1,0.10]]);
+  P.shLz = 0.13; P.shRz = -0.13;
+  P.headPitch = track(ph, [[0,0.12],[0.40,-0.02],[0.86,-0.10],[1,0.12]]);
+  P.prop = 'bar';
+  P.barY = track(ph, [[0,0.24],[0.20,0.24],[0.36,0.95],[0.44,1.30],[0.55,1.42],[0.62,2.02],[0.80,2.04],[0.88,1.46],[0.94,0.92],[1,0.24]]);
+  P.barZ = track(ph, [[0,0.34],[0.30,0.26],[0.44,0.16],[0.60,0.06],[0.86,0.06],[1,0.34]]);
+};
+
+EXPOSE.dead = function(P, ph){
+  var t = track(ph, [[0,0.98],[0.28,0.98],[0.50,0.34],[0.64,0.00],[0.80,0.00],[0.92,0.55],[1,0.98]]);
+  var h = track(ph, [[0,1.00],[0.28,1.00],[0.50,0.42],[0.64,0.05],[0.80,0.05],[0.92,0.45],[1,1.00]]);
+  P.torso = t;
+  P.hipL = P.hipR = h;
+  P.kneeL = P.kneeR = Math.max(0.05, h*1.25);
+  P.bodyY = track(ph, [[0,-0.05],[0.28,-0.05],[0.52,-0.12],[0.64,0.00],[0.80,0.00],[1,-0.05]]);
+  P.shL = P.shR = 0.05;
+  P.elbL = P.elbR = 0.10;
+  P.shLz = 0.12; P.shRz = -0.12;
+  P.prop = 'bar';
+  P.barY = track(ph, [[0,0.24],[0.28,0.24],[0.50,0.66],[0.64,0.92],[0.80,0.92],[0.92,0.58],[1,0.24]]);
+  P.barZ = 0.30;
+};
+
+EXPOSE.swing = function(P, ph){
+  P.torso = track(ph, [[0,1.05],[0.34,0.98],[0.55,-0.12],[0.72,-0.18],[1,1.05]]);
+  var h = track(ph, [[0,0.92],[0.34,0.86],[0.55,0.03],[0.72,0.00],[1,0.92]]);
+  P.hipL = P.hipR = h;
+  P.kneeL = P.kneeR = track(ph, [[0,0.66],[0.34,0.60],[0.55,0.05],[0.72,0.02],[1,0.66]]);
+  P.bodyY = track(ph, [[0,-0.10],[0.34,-0.12],[0.55,0.03],[0.72,0.04],[1,-0.10]]);
+  P.shL = P.shR = track(ph, [[0,0.34],[0.30,0.46],[0.50,-1.35],[0.62,-1.78],[0.80,-1.20],[1,0.34]]);
+  P.elbL = P.elbR = 0.16;
+  P.shLz = 0.10; P.shRz = -0.10;
+  P.headPitch = track(ph, [[0,0.10],[0.55,-0.06],[1,0.10]]);
+  P.prop = 'kb';
+  P.kbY = track(ph, [[0,0.84],[0.34,0.80],[0.55,1.34],[0.65,1.42],[1,0.84]]);
+  P.kbZ = track(ph, [[0,-0.46],[0.34,-0.40],[0.55,0.42],[0.65,0.56],[1,-0.46]]);
+};
+
+EXPOSE.pullup = function(P, ph){
+  var up = track(ph, [[0,-0.06],[0.10,-0.02],[0.44,0.40],[0.56,0.42],[0.82,-0.02],[1,-0.06]]);
+  P.bodyY = up;
+  P.shL = P.shR = -3.02;
+  P.elbL = track(ph, [[0,0.10],[0.44,0.55],[0.56,0.60],[0.82,0.10],[1,0.10]]);
+  P.elbR = P.elbL;
+  P.shLz = 0.16; P.shRz = -0.16;
+  P.hipL = track(ph, [[0,0.16],[0.5,0.34],[1,0.16]]);
+  P.hipR = P.hipL;
+  P.kneeL = track(ph, [[0,0.30],[0.5,0.62],[1,0.30]]);
+  P.kneeR = P.kneeL;
+  P.torso = 0.05;
+  P.headPitch = track(ph, [[0,0.05],[0.44,-0.22],[0.82,0.05],[1,0.05]]);
+};
+
+EXPOSE.row = function(P, ph){
+  P.bodyY = -0.46;
+  P.hipL = P.hipR = 1.38;
+  P.kneeL = P.kneeR = 1.30;
+  P.torso = track(ph, [[0,0.34],[0.42,-0.02],[0.70,-0.07],[1,0.34]]);
+  P.shL = P.shR = track(ph, [[0,-1.42],[0.34,-0.88],[0.55,-0.55],[0.80,-0.62],[1,-1.42]]);
+  P.elbL = P.elbR = track(ph, [[0,0.12],[0.34,1.15],[0.55,1.95],[0.80,1.82],[1,0.12]]);
+  P.shLz = 0.13; P.shRz = -0.13;
+  P.headPitch = -0.06;
+};
+
+EXPOSE.pedal = function(P, ph){
+  var s = Math.sin(ph*Math.PI*2);
+  P.bodyY = -0.36;
+  P.hipL = 1.16 + 0.42*s;  P.kneeL = 1.20 - 0.55*s;
+  P.hipR = 1.16 - 0.42*s;  P.kneeR = 1.20 + 0.55*s;
+  P.torso = 0.24;
+  P.shL = P.shR = -1.28 - 0.05*s;
+  P.elbL = P.elbR = 0.72;
+  P.shLz = 0.16; P.shRz = -0.16;
+  P.headPitch = -0.04;
+};
+
+EXPOSE.boxjump = function(P, ph){
+  P.bodyY = track(ph, [[0,0],[0.14,-0.26],[0.22,-0.28],[0.36,0.40],[0.48,0.56],[0.62,0.58],[0.72,0.28],[0.84,0.00],[1,0]]);
+  P.hipL = P.hipR = track(ph, [[0,0.10],[0.14,0.72],[0.34,0.22],[0.50,1.28],[0.62,1.26],[0.74,0.90],[0.84,0.16],[1,0.10]]);
+  P.kneeL = P.kneeR = track(ph, [[0,0.10],[0.14,1.38],[0.34,0.42],[0.50,1.72],[0.62,1.70],[0.74,1.20],[0.84,0.32],[1,0.10]]);
+  P.shL = P.shR = track(ph, [[0,0.10],[0.14,0.62],[0.32,-1.55],[0.50,-2.85],[0.74,-1.50],[1,0.10]]);
+  P.elbL = P.elbR = 0.22;
+  P.shLz = 0.12; P.shRz = -0.12;
+  P.headPitch = -0.06;
+};
+
+EXPOSE.press = function(P, ph){
+  P.bodyY = track(ph, [[0,-0.02],[0.20,-0.14],[0.46,0.02],[0.74,0.02],[1,-0.02]]);
+  P.kneeL = P.kneeR = track(ph, [[0,0.10],[0.20,0.45],[0.46,0.08],[1,0.10]]);
+  P.hipL = P.hipR = track(ph, [[0,0.02],[0.20,0.22],[0.46,0.02],[1,0.02]]);
+  P.shL = P.shR = track(ph, [[0,-1.50],[0.20,-1.28],[0.50,-3.00],[0.64,-3.03],[0.86,-1.62],[1,-1.50]]);
+  P.elbL = P.elbR = track(ph, [[0,1.90],[0.20,1.90],[0.50,0.16],[0.64,0.10],[0.86,1.80],[1,1.90]]);
+  P.shLz = 0.18; P.shRz = -0.18;
+  P.headPitch = -0.05;
+};
 
 function stepCharacter(dt){
   var sc = scenes[state.gym];
@@ -2021,7 +2410,14 @@ function stepCharacter(dt){
   character.x = clamp(character.x, room[0]+0.9, room[1]-0.9);
   character.z = clamp(character.z, room[2]+0.9, room[3]-0.9);
   character.moving = moving;
+  if(joy.active && joy.mag > 0.12 && EX.active){
+    /* 조이스틱으로 직접 움직이면 운동을 멈춘다 */
+    stopExercise(false);
+  }
   if(moving) character.phase += dt * (character.speed*2.7);
+  if(!moving && EX.active && EX.face !== null){
+    character.facing = slerpAngle(character.facing, EX.face, Math.min(1, dt*6));
+  }
   animateAvatar(dt);
 }
 function slerpAngle(a, b, t){
@@ -2034,16 +2430,18 @@ function animateAvatar(dt){
   var av = sc.avatar, t = performance.now()/1000;
   av.group.position.set(character.x, 0, character.z);
   av.group.rotation.y = character.facing;
-  var sw = character.moving ? Math.sin(character.phase) : 0;
-  var bob = character.moving ? Math.abs(Math.sin(character.phase))*0.035 : Math.sin(t*1.6)*0.008;
-  av.body.position.y = bob;
-  av.legL.rotation.x = sw*0.75;
-  av.legR.rotation.x = -sw*0.75;
-  av.armL.rotation.x = -sw*0.55;
-  av.armR.rotation.x = sw*0.55;
-  av.armL.rotation.z = 0.08 + (character.moving ? 0 : Math.sin(t*1.4)*0.03);
-  av.armR.rotation.z = -0.08 - (character.moving ? 0 : Math.sin(t*1.4)*0.03);
-  av.head.rotation.y = character.moving ? 0 : Math.sin(t*0.7)*0.22;
+  var P = basePose();
+  if(EX.active && EX.kind && !character.moving){
+    var def = EX_DEFS[EX.kind];
+    if(!EX.hold) EX.t += dt;
+    var ph = (EX.t % def.dur) / def.dur;
+    (EXPOSE[EX.kind] || EXPOSE.squat)(P, ph, t);
+  } else if(character.moving){
+    walkPose(P, character.phase);
+  } else {
+    idlePose(P, t);
+  }
+  applyPose(av, P);
 }
 
 var camPos = null, camLook = null;
@@ -2059,7 +2457,7 @@ function updateCamera(dt){
   camLook.z = lerp(camLook.z, character.z, Math.min(1, k*0.9));
   var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   var dist = cam.dist;
-  var ceiling = (sc.ceil || 6) - 0.28;
+  var ceiling = (sc.ceil || 6) - 0.62;
   var room = sc.room || [-9,9,-6,6];
   camera.position.set(
     clamp(camLook.x + Math.sin(cam.yaw)*cp*dist, room[0]+0.45, room[1]-0.45),
@@ -2514,7 +2912,13 @@ function openSheet(cfg){
   $('sicon').textContent = cfg.icon || '🏋️';
   $('stitle').textContent = cfg.name || '기구';
   $('ssub').textContent = cfg.sub || scenes[state.gym].name;
-  var body = (PANELS[cfg.type] || PANELS.info)(cfg);
+  var exBtn = '';
+  if(cfg.obj && cfg.obj.ex && EX_DEFS[cfg.obj.ex]){
+    var _d = EX_DEFS[cfg.obj.ex];
+    exBtn = '<button class="btn" data-act="ex-start" data-kind="'+cfg.obj.ex+'" style="width:100%;margin:0 0 12px">'+
+            _d.icon+' 이 기구로 '+_d.name+' 시작</button>';
+  }
+  var body = exBtn + (PANELS[cfg.type] || PANELS.info)(cfg);
   var sb = $('sbody');
   sb.innerHTML = body;
   sb.scrollTop = 0;
@@ -2773,11 +3177,39 @@ PANELS.gym = function(cfg){
 };
 
 
+
+/* ---------- 운동 동작 고르기 ---------- */
+PANELS.ex = function(cfg){
+  var h = '';
+  h += '<div class="sect"><b>동작 고르기</b><s>'+ (scenes[state.gym].name||'') +' 자리로 이동해 운동합니다</s></div>';
+  h += '<div class="plates">';
+  for(var i=0;i<EX_ORDER.length;i++){
+    var k = EX_ORDER[i], d = EX_DEFS[k];
+    h += '<button class="pl" data-act="ex-start" data-kind="'+k+'" style="'+(EX.kind===k?'border-color:var(--ember);background:rgba(255,92,26,.10)':'')+'">'+
+         '<i class="dot" style="background:'+(EX.kind===k?'#ff5c1a':'#6b7280')+'"></i>'+
+         '<span class="tx"><b>'+d.icon+'</b><u>'+d.name+'</u></span></button>';
+  }
+  h += '</div>';
+  h += '<div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="ex-stop" style="flex:1">운동 멈추기</button></div>';
+  return h;
+};
+
 function onSheetClick(e){
   var t = e.target.closest ? e.target.closest('[data-act]') : null;
   if(!t) return;
   var act = t.getAttribute('data-act');
-  if(act === 'bar-unit'){
+  if(act === 'ex-start'){
+    var kind = t.getAttribute('data-kind');
+    if(startExercise(kind)){
+      closeSheet();
+      var _h = $('hint');
+      if(_h){ _h.textContent = '운동 중 — 드래그로 360° 회전 · 바닥 탭하면 이동'; _h.classList.remove('gone'); setHint(); }
+    }
+  } else if(act === 'ex-stop'){
+    stopExercise(false);
+    closeSheet();
+    toast('운동을 멈췄어요', 1200);
+  } else if(act === 'bar-unit'){
     barState.unit = t.getAttribute('data-u');
     LS.set('vulcan_bar_unit', barState.unit);
     refreshSheet();
@@ -3004,16 +3436,24 @@ function onMove(e){
     return;
   }
   if(!drag) return;
-  var dx = p.x - drag.x, dy = p.y - drag.y;
-  drag.moved += Math.abs(dx) + Math.abs(dy);
-  cam.yaw = drag.yaw - dx*0.0075;
-  cam.pitch = clamp(drag.pitch + dy*0.0055, 0.04, 1.15);
+  var dx = p.x - drag.sx, dy = p.y - drag.sy;
+  drag.moved += Math.abs(p.x - drag.x) + Math.abs(p.y - drag.y);
   drag.x = p.x; drag.y = p.y;
+  cam.yaw = drag.yaw - dx*0.0072;
+  cam.pitch = clamp(drag.pitch + dy*0.0050, 0.05, 1.12);
+  cam.userTurn = true;
 }
 function onUp(e){
   var p = ptrs[e.pointerId];
   delete ptrs[e.pointerId];
   if(Object.keys(ptrs).length < 2) pinchD = 0;
+  /* 핀치 뒤 한 손가락만 남으면 그 손가락으로 다시 회전 */
+  var left = Object.keys(ptrs);
+  if(!drag && left.length === 1){
+    var q = ptrs[left[0]];
+    drag = { x:q.x, y:q.y, sx:q.x, sy:q.y, t:Date.now(), moved:0, yaw:cam.yaw, pitch:cam.pitch };
+    return;
+  }
   if(!drag || !p) return;
   var dt = Date.now() - drag.t;
   var dist = Math.hypot(p.x - drag.sx, p.y - drag.sy);
@@ -3041,6 +3481,7 @@ function handleTap(x, y){
   var fh = raycaster.intersectObject(sc.scene.userData.floor, false);
   if(fh && fh.length){
     var pt = fh[0].point, room = sc.room;
+    stopExercise(false);
     character.tx = clamp(pt.x, room[0]+0.9, room[1]-0.9);
     character.tz = clamp(pt.z, room[2]+0.9, room[3]-0.9);
     showTapRing(pt.x, pt.z);
@@ -3053,9 +3494,10 @@ function applyGymClick(ob){
   else if(ob.panel === 'row') sfx('row');
   else if(ob.panel === 'bike') sfx('bike');
   else if(ob.id === 'rings') sfx('ring');
-  else if(ob.id === 'box') sfx('box');
+  else if(ob.id === 'box' || ob.id === 'box2') sfx('box');
   else sfx('open');
   toast(ob.icon + ' ' + ob.name, 1200);
+  if(ob.ex && EX_DEFS[ob.ex]) startExercise(ob.ex);
 }
 function onWheel(e){
   if(!gameAxis()) return;
@@ -3132,6 +3574,9 @@ function bindUI(){
   $('sclose').addEventListener('click', closeSheet);
   $('scrim').addEventListener('click', closeSheet);
   $('btnPR').addEventListener('click', openPR);
+  if($('btnEx')) $('btnEx').addEventListener('click', function(){
+    openSheet({ type:'ex', name:'운동 동작', icon:'💪', sub:'동작을 고르면 아바타가 그 자리로 이동합니다' });
+  });
   $('prclose').addEventListener('click', closePR);
   $('btnInfo').addEventListener('click', function(){
     openSheet({ type:'gym', name:scenes[state.gym].name+' 안내', icon:scenes[state.gym].icon, sub:'주소 · 운영시간 · 기구' });
@@ -3273,7 +3718,8 @@ window.__VULCAN__ = {
   cnt:{ get:getCnt, key:cntKey },
   sfx:sfx, resize:resize, render:render,
   onSheetClick:onSheetClick, onPRClick:onPRClick, onSheetChange:onSheetChange,
-  webgl:function(){ return WEBGL_OK; }
+  EX:EX, EX_DEFS:EX_DEFS, EX_STATIONS:EX_STATIONS, startExercise:startExercise, stopExercise:stopExercise,
+  webgl:function(){ return WEBGL_OK; }, cam3:function(){ return camera; }, scene3:function(){ return scene3; }
 };
 
 })();

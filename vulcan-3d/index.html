@@ -2157,6 +2157,8 @@ var EX_STATIONS = {
   boxjump:{ gagyeong:[-4.30, 4.05, 0],          bongmyeong:[-2.00, 4.80, 0] },
   press:  { gagyeong:[ 6.30, 4.45, 0],          bongmyeong:[ 8.80, 6.15, 0] }
 };
+/* 지점에 없는 기구 (가경점에는 로잉머신이 없다) */
+var EX_NO = { row: { gagyeong:true } };
 function exInfo(kind){ return EX_DEFS[kind] || null; }
 function exStation(kind){ var s = EX_STATIONS[kind]; return s ? (s[state.gym] || null) : null; }
 function startExercise(kind){
@@ -3190,6 +3192,7 @@ PANELS.ex = function(cfg){
   h += '<div class="plates">';
   for(var i=0;i<EX_ORDER.length;i++){
     var k = EX_ORDER[i], d = EX_DEFS[k];
+    if(EX_NO[k] && EX_NO[k][state.gym]) continue;   /* 그 지점에 없는 기구는 숨김 */
     h += '<button class="pl" data-act="ex-start" data-kind="'+k+'" style="'+(EX.kind===k?'border-color:var(--ember);background:rgba(255,92,26,.10)':'')+'">'+
          '<i class="dot" style="background:'+(EX.kind===k?'#ff5c1a':'#6b7280')+'"></i>'+
          '<span class="tx"><b>'+d.icon+'</b><u>'+d.name+'</u></span></button>';

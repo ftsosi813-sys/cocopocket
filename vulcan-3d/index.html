@@ -2456,14 +2456,19 @@ function updateCamera(dt){
   camLook.y = lerp(camLook.y, ty, Math.min(1, k*0.6));
   camLook.z = lerp(camLook.z, character.z, Math.min(1, k*0.9));
   var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-  var dist = cam.dist;
+  var dx = Math.sin(cam.yaw)*cp, dy = sp, dz = Math.cos(cam.yaw)*cp;
   var ceiling = (sc.ceil || 6) - 0.62;
   var room = sc.room || [-9,9,-6,6];
-  camera.position.set(
-    clamp(camLook.x + Math.sin(cam.yaw)*cp*dist, room[0]+0.45, room[1]-0.45),
-    clamp(camLook.y + sp*dist, 0.55, ceiling),
-    clamp(camLook.z + Math.cos(cam.yaw)*cp*dist, room[2]+0.45, room[3]-0.45)
-  );
+  /* 벽에 닿으면 벽을 타고 미끄러지지 않고 카메라가 당겨진다 */
+  var m = 0.55, dmax = cam.dist;
+  if(dx > 1e-4) dmax = Math.min(dmax, (room[1]-m - camLook.x)/dx);
+  else if(dx < -1e-4) dmax = Math.min(dmax, (room[0]+m - camLook.x)/dx);
+  if(dz > 1e-4) dmax = Math.min(dmax, (room[3]-m - camLook.z)/dz);
+  else if(dz < -1e-4) dmax = Math.min(dmax, (room[2]+m - camLook.z)/dz);
+  if(dy > 1e-4) dmax = Math.min(dmax, (ceiling - camLook.y)/dy);
+  dmax = clamp(dmax, 1.6, cam.dist);
+  camera.position.set(camLook.x + dx*dmax, camLook.y + dy*dmax, camLook.z + dz*dmax);
+  camera.position.y = clamp(camera.position.y, 0.7, ceiling);
   camera.lookAt(camLook);
 }
 

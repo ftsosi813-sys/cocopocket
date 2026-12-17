@@ -3698,6 +3698,16 @@ function boot(){
   window.addEventListener('orientationchange', function(){ setTimeout(resize, 220); });
   bindUI();
   applyGym(state.gym, true);
+  /* 공유 링크용 뷰 파라미터 (?gym=&yaw=&pitch=&dist=) */
+  try{
+    var q = (location.search || '').replace(/^\?/, '').split('&'), Q = {};
+    for(var qi=0; qi<q.length; qi++){ var kv = q[qi].split('='); if(kv[0]) Q[kv[0]] = decodeURIComponent(kv[1]||''); }
+    if(Q.gym && scenes[Q.gym] && Q.gym !== state.gym) applyGym(Q.gym, true);
+    if(Q.yaw !== undefined) cam.yaw = parseFloat(Q.yaw) || cam.yaw;
+    if(Q.pitch !== undefined) cam.pitch = clamp(parseFloat(Q.pitch) || cam.pitch, 0.05, 1.12);
+    if(Q.dist !== undefined){ var dv = parseFloat(Q.dist); if(dv > 1) { cam.distBase = dv; cam.dist = dv; } }
+    if(Q.look !== undefined){ var lv = parseFloat(Q.look); if(lv > 0) cam.lookY = lv; }
+  }catch(_e){}
   document.body.classList.add('ready');
   var loader = $('boot');
   if(loader){
